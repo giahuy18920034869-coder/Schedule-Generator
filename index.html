@@ -114,6 +114,14 @@ table.sched-edit td input[type=text], table.sched-edit td input[type=date], tabl
         <label>Pan tới mốc:</label>
         <select id="jumpMs" style="width:auto; min-width:180px;" onchange="jumpToMilestone(this.value)"></select>
         <span class="sep"></span>
+        <label>Mật độ cột:</label>
+        <select id="densitySel" style="width:auto;" onchange="setDensity(this.value)">
+          <option value="0.85">Gọn</option>
+          <option value="1" selected>Vừa (auto)</option>
+          <option value="1.25">Rộng</option>
+          <option value="1.5">Rất rộng</option>
+        </select>
+        <span class="sep"></span>
         <label>Độ nét PNG:</label>
         <select id="scheduleScale" style="width:auto;">
           <option value="2">2×</option>
@@ -121,6 +129,10 @@ table.sched-edit td input[type=text], table.sched-edit td input[type=date], tabl
           <option value="4">4×</option>
         </select>
         <button class="btn primary" onclick="exportSchedulePNG()">📷 Xuất PNG</button>
+        <span class="sep"></span>
+        <button class="btn navy small" title="Lưu toàn bộ schedule ra file .json" onclick="exportJSON()">⬇ Lưu .json</button>
+        <button class="btn small" title="Mở file .json đã lưu" onclick="document.getElementById('jsonFile').click()">⬆ Mở .json</button>
+        <input type="file" id="jsonFile" accept="application/json,.json" style="display:none" onchange="importJSON(this)">
       </div>
 
       <div class="schedule-card" id="scheduleCard"></div>
@@ -155,6 +167,14 @@ function discBlockColor(disc){
   if(DISC_COLORS[disc]) return DISC_COLORS[disc];
   let h=0; for(const c of String(disc||'')) h+=c.charCodeAt(0);
   return PALETTE[h%PALETTE.length];
+}
+/* adaptive month-column width: short projects get wider columns so the
+   chart fills a slide-friendly width and stays crisp when exported */
+function monthColWidth(n){
+  const target=1180;                     // desired width of the month band
+  let w=target/Math.max(1,n);
+  w=Math.max(46, Math.min(140, w));      // clamp per-month width
+  return Math.round(w*(S.densityMul||1));
 }
 
 /* ---------- default schedule data (IMA / MM3) ---------- */
@@ -220,6 +240,7 @@ const S = {
   deColor:'#D91F24',
   titleColor:'#000000',
   bgColor:'#FFFFFF',
+  densityMul:1,
   /* FEATURE 4 — text styling */
   textStyle:{
     fontFamily:'Arial',
@@ -346,7 +367,8 @@ function computeMilestoneLanes(ms, startM, colW, labelW){
 function buildScheduleSVG(proj){
   const ts=S.textStyle, FF=ts.fontFamily||'Arial';
   const rng=effectiveRange(proj);                    // FEATURE 2
-  const months=sdMonthList(rng), colW=48, labelW=255, rightPad=40;
+  const months=sdMonthList(rng), labelW=255, rightPad=40;
+  const colW=monthColWidth(months.length);           // adaptive width for short projects
   const rowH=42, bars=proj.bars||[], ms=proj.milestones||[];
   const W=labelW+months.length*colW+rightPad;
   const startM=sdStartMonth(rng);
@@ -565,6 +587,54 @@ function exportSchedulePNG(){
   const scale=+(($('#scheduleScale')||{}).value||3);
   const ser=new XMLSerializer().serializeToString(svg);
   svgToPNG(ser,scale,safeName((activeSchedule().title||'Schedule')+'_'+currentSchedule)+'_'+scale+'x.png');
+}
+
+/* ---------- column density ---------- */
+function setDensity(v){ S.densityMul=+v||1; renderSchedule(); }
+
+/* ---------- Import / Export .json ---------- */
+function exportJSON(){
+  const payload={
+    _type:'pos-schedule', version:1,
+    savedAt:new Date().toISOString(),
+    currentSchedule,
+    densityMul:S.densityMul,
+    deColor:S.deColor, titleColor:S.titleColor, bgColor:S.bgColor,
+    textStyle:S.textStyle,
+    schedules:S.schedules
+  };
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='POS_Schedule_'+safeName(new Date().toISOString().slice(0,10))+'.json';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+  toast('Đã lưu file .json');
+}
+function importJSON(input){
+  const file=input.files&&input.files[0]; if(!file){ return; }
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const data=JSON.parse(reader.result);
+      const schedules = data.schedules || (data._type? null : data); // accept raw {ima:...} too
+      if(!schedules || typeof schedules!=='object' || !Object.keys(schedules).length){
+        toast('File .json không hợp lệ'); input.value=''; return;
+      }
+      S.schedules=schedules;
+      if(data.textStyle) S.textStyle=Object.assign(S.textStyle,data.textStyle);
+      if(data.deColor) S.deColor=data.deColor;
+      if(data.titleColor) S.titleColor=data.titleColor;
+      if(data.bgColor) S.bgColor=data.bgColor;
+      if(data.densityMul){ S.densityMul=data.densityMul; const ds=$('#densitySel'); if(ds) ds.value=String(data.densityMul); }
+      currentSchedule = (data.currentSchedule && S.schedules[data.currentSchedule]) ? data.currentSchedule : Object.keys(S.schedules)[0];
+      renderTabs(); resetView(true); renderSchedule(); renderSidepanel();
+      toast('Đã nạp schedule từ .json');
+    }catch(e){ toast('Không đọc được file .json'); }
+    input.value='';
+  };
+  reader.onerror=()=>{ toast('Lỗi khi đọc file'); input.value=''; };
+  reader.readAsText(file);
 }
 
 /* ---------- boot ---------- */

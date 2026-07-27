@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IMA / MM3 — Detailed Engineering Schedule</title>
+<style>
+:root{
+  --navy:#1B2C5C; --navy-2:#24408E; --red:#D91F24; --red-soft:#FDEBEC;
+  --bg:#F4F6FB; --panel:#FFFFFF; --line:#E1E7F3; --gray:#6B7488; --gray-2:#9AA2B4;
+  --green:#2E9E5B; --amber:#C77700;
+  font-family: Arial, 'Segoe UI', sans-serif;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+html,body{height:100%;}
+body{background:var(--bg); color:#1a2333; font-family:Arial,'Segoe UI',sans-serif; font-size:13.5px;}
+
+header.appbar{background:var(--navy); color:#fff; padding:12px 18px; box-shadow:0 2px 8px rgba(27,44,92,.25);}
+.appbar .brand{display:flex; align-items:baseline; gap:12px; flex-wrap:wrap;}
+.appbar .brand b{font-size:16px; letter-spacing:.5px;}
+.appbar .brand span{color:#B9C8E8; font-size:12px;}
+.appbar .brand .dot{width:8px;height:8px;background:var(--red);display:inline-block;border-radius:1px;}
+
+main{padding:14px 18px 60px; max-width:1500px; margin:0 auto;}
+
+.btn{background:#fff; border:1px solid var(--line); color:var(--navy); padding:6px 12px; border-radius:6px; cursor:pointer; font-size:12.5px; font-weight:bold; font-family:inherit;}
+.btn:hover{border-color:var(--navy);}
+.btn.primary{background:var(--red); border-color:var(--red); color:#fff;}
+.btn.primary:hover{background:#b81a1e;}
+.btn.navy{background:var(--navy); border-color:var(--navy); color:#fff;}
+.btn.small{padding:3px 9px; font-size:11.5px;}
+.btn.icon{padding:5px 10px; font-size:14px; line-height:1;}
+input[type=text], input[type=number], input[type=date], select{border:1px solid var(--line); border-radius:5px; padding:5px 7px; font-size:12.5px; font-family:inherit; background:#fff; color:#1a2333; width:100%;}
+input[type=color]{border:1px solid var(--line); border-radius:4px; height:26px; width:36px; padding:1px; background:#fff; cursor:pointer;}
+input:focus, select:focus{outline:2px solid rgba(36,64,142,.25); border-color:var(--navy-2);}
+label.f{display:block; font-size:11px; color:var(--gray); font-weight:bold; margin:8px 0 3px; text-transform:uppercase; letter-spacing:.3px;}
+.row{display:flex; gap:8px; align-items:center;}
+.row > *{flex:1;}
+.row > .fix{flex:0 0 auto;}
+.hint{font-size:11px; color:var(--gray-2); margin-top:4px; line-height:1.4;}
+
+.workspace{display:grid; grid-template-columns:1fr 340px; gap:14px; align-items:start;}
+@media(max-width:1100px){.workspace{grid-template-columns:1fr;}}
+
+.tabbar{display:flex; gap:12px; align-items:center; margin-bottom:12px; flex-wrap:wrap;}
+.tabctrl{display:flex; gap:6px; align-items:center; margin-left:auto;}
+.subtabs{display:flex; gap:6px; flex-wrap:wrap;}
+.subtabs button{background:#fff; color:var(--navy); border:1px solid var(--line); padding:8px 16px; font-size:13px; font-weight:bold; cursor:pointer; border-radius:8px; font-family:inherit;}
+.subtabs button:hover{border-color:var(--navy);}
+.subtabs button.active{background:var(--navy); color:#fff; border-color:var(--navy);}
+
+.toolstrip{display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px;}
+.toolstrip .sep{width:1px; height:22px; background:var(--line);}
+.toolstrip label{font-size:12px;color:var(--gray);font-weight:bold;}
+
+.schedule-card{background:var(--panel); border:1px solid var(--line); border-radius:10px; box-shadow:0 1px 4px rgba(27,44,92,.06); padding:12px;}
+
+/* zoom / pan viewport */
+.svg-viewport{position:relative; overflow:hidden; border:1px solid var(--line); border-radius:9px; background:#fff; height:640px; cursor:grab; touch-action:none;}
+.svg-viewport.grabbing{cursor:grabbing;}
+.svg-pan{position:absolute; top:0; left:0; transform-origin:0 0; will-change:transform;}
+.svg-pan svg{display:block;}
+.zoombadge{position:absolute; right:10px; bottom:10px; background:rgba(27,44,92,.85); color:#fff; font-size:11px; font-weight:bold; padding:3px 9px; border-radius:20px; pointer-events:none;}
+
+.sidepanel{background:var(--panel); border:1px solid var(--line); border-radius:10px; box-shadow:0 1px 4px rgba(27,44,92,.06); position:sticky; top:10px; max-height:calc(100vh - 30px); overflow:auto;}
+.acc{border-bottom:1px solid var(--line);}
+.acc > .acc-h{padding:10px 14px; font-weight:bold; font-size:12.5px; color:var(--navy); cursor:pointer; display:flex; justify-content:space-between; user-select:none;}
+.acc > .acc-h:hover{background:var(--bg);}
+.acc > .acc-b{padding:6px 14px 14px; display:none;}
+.acc.open > .acc-b{display:block;}
+.acc.open > .acc-h .chev{transform:rotate(90deg);}
+.chev{transition:transform .15s; color:var(--gray-2);}
+
+/* edit table */
+.sched-edit-wrap{margin-top:14px; border:1px solid var(--line); border-radius:9px; overflow:hidden;}
+.sched-edit-title{background:var(--bg); padding:9px 12px; display:flex; flex-direction:column; gap:2px; border-bottom:1px solid var(--line);}
+.sched-edit-title span:first-child{font-weight:bold; color:var(--navy); font-size:12.5px;}
+.schedule-note{font-size:11px; color:var(--gray-2);}
+table.sched-edit{border-collapse:separate; border-spacing:0; width:100%; font-size:12.5px;}
+table.sched-edit th{background:var(--navy); color:#fff; padding:7px 8px; text-align:left; font-size:12px; white-space:nowrap;}
+table.sched-edit td{border-bottom:1px solid var(--line); padding:4px 7px; background:#fff;}
+table.sched-edit tr:nth-child(even) td{background:#FBFCFE;}
+table.sched-edit td input[type=text], table.sched-edit td input[type=date], table.sched-edit td select{width:100%;}
+.delcell button{border:none; background:none; color:var(--gray-2); cursor:pointer; font-size:14px;}
+.delcell button:hover{color:var(--red);}
+
+#toast{position:fixed; left:50%; bottom:26px; transform:translateX(-50%) translateY(20px); background:var(--navy); color:#fff; padding:10px 18px; border-radius:8px; font-size:13px; opacity:0; pointer-events:none; transition:all .25s; z-index:9999; box-shadow:0 6px 20px rgba(0,0,0,.25);}
+#toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+.notice{font-size:11px;color:var(--gray-2);}
+</style>
+</head>
+<body>
+<header class="appbar">
+  <div class="brand"><span class="dot"></span><b>DETAILED ENGINEERING SCHEDULE</b><span>PTSC Offshore Services (POS) · Gantt / Timeline Tool</span></div>
+</header>
+
+<main>
+  <div class="tabbar">
+    <div class="subtabs" id="subtabs"></div>
+    <div class="tabctrl">
+      <button class="btn small" title="Đổi tên tab hiện tại" onclick="renameTab()">✎ Đổi tên</button>
+      <button class="btn small navy" title="Thêm tab mới" onclick="addTab()">＋ Thêm tab</button>
+      <button class="btn small" title="Xóa tab hiện tại" onclick="deleteTab()">🗑 Xóa</button>
+    </div>
+  </div>
+
+  <div class="workspace">
+    <div>
+      <div class="toolstrip">
+        <button class="btn icon" title="Thu nhỏ" onclick="zoomBy(1/1.2)">➖</button>
+        <button class="btn icon" title="Phóng to" onclick="zoomBy(1.2)">➕</button>
+        <button class="btn small" onclick="resetView()">Reset view</button>
+        <span class="sep"></span>
+        <label>Pan tới mốc:</label>
+        <select id="jumpMs" style="width:auto; min-width:180px;" onchange="jumpToMilestone(this.value)"></select>
+        <span class="sep"></span>
+        <label>Độ nét PNG:</label>
+        <select id="scheduleScale" style="width:auto;">
+          <option value="2">2×</option>
+          <option value="3" selected>3× – slide</option>
+          <option value="4">4×</option>
+        </select>
+        <button class="btn primary" onclick="exportSchedulePNG()">📷 Xuất PNG</button>
+      </div>
+
+      <div class="schedule-card" id="scheduleCard"></div>
+    </div>
+
+    <aside class="sidepanel" id="sidepanel"></aside>
+  </div>
+</main>
+
+<div id="toast"></div>
+
+<script>
+/* ---------- tiny helpers ---------- */
+const $  = (q,el)=>(el||document).querySelector(q);
+const $$ = (q,el)=>Array.from((el||document).querySelectorAll(q));
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2200); }
+const _mctx = document.createElement('canvas').getContext('2d');
+function tw(text, font){ _mctx.font=font; return _mctx.measureText(text).width; }
+function svgText(x,y,txt,attrs){ return '<text x="'+x+'" y="'+y+'" '+(attrs||'')+'>'+esc(txt)+'</text>'; }
+function safeName(s){ return String(s||'chart').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'_').slice(0,60); }
+
+const PALETTE=['#24408E','#D91F24','#2E9E5B','#C77700','#6300c7','#ad008e','#1a5b45','#0027c2','#246b8f','#243e0e','#8f7d24','#ff7b00'];
+const DISC_COLORS={
+  'Process':'#db0000','Mechanical':'#ad008e','Piping':'#6300c7','Structural':'#0027c2',
+  'Structural / Civil':'#0027c2','Civil':'#246b8f','Electrical':'#1a5b45',
+  'Instrument & Telecom':'#243e0e','Instrument':'#4FB6D9','Telecom':'#4FB6D9',
+  'Safety':'#8f7d24','Process Safety':'#1B2C5C','3D model':'#ff7b00','Lifting':'#24408E',
+  'Pipeline':'#24408E','Naval Architect':'#24408E'
+};
+function discBlockColor(disc){
+  if(DISC_COLORS[disc]) return DISC_COLORS[disc];
+  let h=0; for(const c of String(disc||'')) h+=c.charCodeAt(0);
+  return PALETTE[h%PALETTE.length];
+}
+
+/* ---------- default schedule data (IMA / MM3) ---------- */
+function defaultSchedules(){
+  const blue='#2E75B6', steel='#4FB6D9', green='#6DBE45', navy='#1B2C5C', red='#D91F24';
+  return {
+    ima:{
+      tabName:'Schedule IMA',
+      title:'IMA DETAILED ENGINEERING SCHEDULE',
+      subtitle:'PTSC OFFSHORE SERVICES (POS) · IMA PROJECT',
+      start:'2026-08-01', end:'2028-07-31',
+      milestones:[
+        {label:'Start Engineering', date:'2026-08-01', color:red},
+        {label:'Major Engineering Packages Start', date:'2026-10-27', color:red},
+        {label:'Telecom Package Start', date:'2027-10-19', color:red},
+        {label:'Final Deliverables / Close-out', date:'2028-07-15', color:red}
+      ],
+      bars:[
+        {label:'Process', start:'2026-08-01', end:'2027-01-06'},
+        {label:'Piping', start:'2026-08-01', end:'2027-06-18'},
+        {label:'Structural / Civil', start:'2026-08-01', end:'2027-07-23'},
+        {label:'Mechanical', start:'2026-08-01', end:'2027-07-06'},
+        {label:'Electrical', start:'2026-09-19', end:'2027-06-18'},
+        {label:'Instrument', start:'2026-10-27', end:'2027-10-16', color:steel},
+        {label:'Telecom', start:'2027-10-19', end:'2027-12-24', color:steel},
+        {label:'Process Safety', start:'2026-09-06', end:'2027-04-21', color:navy},
+        {label:'Material / Corrosion', start:'2027-12-27', end:'2027-12-30', color:navy},
+        {label:'Environmental', start:'2028-01-02', end:'2028-01-08', color:navy},
+        {label:'HVAC', start:'2028-04-13', end:'2028-05-01', color:navy},
+        {label:'Others / Close-out', start:'2028-07-09', end:'2028-07-15', color:navy}
+      ]
+    },
+    mm3:{
+      tabName:'Schedule MM3',
+      title:'MM3 DETAILED ENGINEERING SCHEDULE',
+      subtitle:'PTSC OFFSHORE SERVICES (POS) · MM3 PROJECT',
+      start:'2026-06-01', end:'2028-06-30',
+      milestones:[
+        {label:'Contract Effective Date', date:'2026-08-01', color:red},
+        {label:'KOM / LOA to Eng. Subcontractor', date:'2026-08-15', color:red},
+        {label:'Start Engineering', date:'2026-08-17', color:red},
+        {label:'Complete Engineering', date:'2028-05-22', color:red}
+      ],
+      bars:[
+        {label:'Project Management', start:'2026-08-16', end:'2028-01-18', color:green},
+        {label:'Engineering Site Survey', start:'2026-09-14', end:'2026-12-16', color:green},
+        {label:'Process', start:'2026-08-16', end:'2027-10-27'},
+        {label:'Instrument', start:'2026-08-17', end:'2028-02-16', color:steel},
+        {label:'Safety / Loss Prevention', start:'2026-08-16', end:'2028-02-16', color:steel},
+        {label:'Piping', start:'2026-08-16', end:'2027-12-28'},
+        {label:'Electrical', start:'2026-08-17', end:'2028-05-22'},
+        {label:'Structural / Civil', start:'2026-08-17', end:'2028-03-27'},
+        {label:'Mechanical', start:'2026-08-17', end:'2027-07-21'},
+        {label:'Telecom', start:'2026-08-17', end:'2028-01-18', color:steel}
+      ]
+    }
+  };
+}
+
+/* ---------- global state ---------- */
+const S = {
+  schedules: defaultSchedules(),
+  deColor:'#D91F24',
+  titleColor:'#000000',
+  bgColor:'#FFFFFF',
+  /* FEATURE 4 — text styling */
+  textStyle:{
+    fontFamily:'Arial',
+    titleSize:22,   titleColor:'#000000',
+    subSize:11.5,   subColor:'#6B7488',
+    rowSize:12,     rowColor:'#1B2C5C',
+    barSize:10.8,   barColor:'#1a2333',
+    msSize:10.8,    msColor:'#1a2333'
+  }
+};
+let currentSchedule='ima';
+/* zoom / pan state (per view) */
+const VIEW={zoom:1, panX:0, panY:0};
+let LAYOUT=null; // stores {labelW,colW,startM} of last render, for pan-to-milestone
+
+/* ---------- date utils ---------- */
+function sdParse(s){ if(!s) return null; const a=String(s).split('-').map(Number); return new Date(a[0],a[1]-1,a[2]||1); }
+function sdISO(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function sdAddMonths(d,n){ return new Date(d.getFullYear(), d.getMonth()+n, 1); }
+function sdMonthDiff(a,b){ return (b.getFullYear()-a.getFullYear())*12 + (b.getMonth()-a.getMonth()); }
+function sdDaysInMonth(d){ return new Date(d.getFullYear(), d.getMonth()+1, 0).getDate(); }
+function sdFmt(s){ const d=sdParse(s); if(!d) return '—'; const mo=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]; return String(d.getDate()).padStart(2,'0')+' '+mo+' \' '+String(d.getFullYear()).slice(2); }
+function sdFmtRange(a,b){ return sdFmt(a)+' → '+sdFmt(b); }
+function sdDays(a,b){ const da=sdParse(a), db=sdParse(b); if(!da||!db) return 0; return Math.max(1, Math.round((db-da)/86400000)+1); }
+function sdX(dateStr,startMonth,colW,labelW){ const d=sdParse(dateStr); if(!d) return labelW; const m=new Date(d.getFullYear(),d.getMonth(),1); const frac=(d.getDate()-1)/sdDaysInMonth(d); return labelW + (sdMonthDiff(startMonth,m)+frac)*colW; }
+
+function activeSchedule(){ S.schedules=S.schedules||defaultSchedules(); return S.schedules[currentSchedule] || S.schedules.ima; }
+
+/* FEATURE 2 — auto-scale: effective range spans start/end AND every bar/milestone date */
+function effectiveRange(proj){
+  let start=sdParse(proj.start), end=sdParse(proj.end);
+  const push=d=>{ if(!d) return; if(!start||d<start)start=d; if(!end||d>end)end=d; };
+  (proj.bars||[]).forEach(b=>{ push(sdParse(b.start)); push(sdParse(b.end)); });
+  (proj.milestones||[]).forEach(m=>{ push(sdParse(m.date)); });
+  if(!start) start=new Date();
+  if(!end||end<start) end=start;
+  return { start:sdISO(new Date(start.getFullYear(),start.getMonth(),1)),
+           end:sdISO(new Date(end.getFullYear(),end.getMonth(),Math.max(1,end.getDate()))) };
+}
+function sdStartMonth(rng){ const d=sdParse(rng.start); return new Date(d.getFullYear(),d.getMonth(),1); }
+function sdMonthList(rng){ const a=sdStartMonth(rng), b=sdParse(rng.end); const n=sdMonthDiff(a,new Date(b.getFullYear(),b.getMonth(),1))+1; return Array.from({length:Math.max(1,n)},(_,i)=>sdAddMonths(a,i)); }
+
+/* ---------- render ---------- */
+function uid(){ return 'sch'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+function renderTabs(){
+  const host=$('#subtabs'); if(!host) return;
+  host.innerHTML=Object.keys(S.schedules).map(k=>{
+    const name=S.schedules[k].tabName || S.schedules[k].title || k;
+    return '<button data-sch="'+k+'" class="'+(k===currentSchedule?'active':'')+'" onclick="showSchedule(\''+k+'\')" ondblclick="renameTab()">'+esc(name)+'</button>';
+  }).join('');
+}
+function showSchedule(k){
+  if(!S.schedules[k]) return;
+  currentSchedule=k;
+  renderTabs();
+  resetView(true);
+  renderSchedule();
+  renderSidepanel();
+}
+function addTab(){
+  const cur=activeSchedule();
+  const key=uid();
+  const n=Object.keys(S.schedules).length+1;
+  S.schedules[key]={
+    tabName:'Schedule '+n,
+    title:'NEW DETAILED ENGINEERING SCHEDULE',
+    subtitle:'PTSC OFFSHORE SERVICES (POS)',
+    start:cur.start, end:cur.end,
+    milestones:[{label:'Start Engineering', date:cur.start, color:S.deColor}],
+    bars:[{label:'Discipline 1', start:cur.start, end:cur.end}]
+  };
+  showSchedule(key);
+  toast('Đã thêm tab mới — bấm ✎ để đổi tên');
+}
+function renameTab(){
+  const proj=activeSchedule();
+  const cur=proj.tabName||proj.title||currentSchedule;
+  const name=prompt('Đổi tên tab:', cur);
+  if(name===null) return;
+  const v=name.trim(); if(!v){ toast('Tên tab không được để trống'); return; }
+  proj.tabName=v; renderTabs();
+  toast('Đã đổi tên tab');
+}
+function deleteTab(){
+  const keys=Object.keys(S.schedules);
+  if(keys.length<=1){ toast('Phải còn ít nhất 1 tab'); return; }
+  const proj=activeSchedule();
+  if(!confirm('Xóa tab "'+(proj.tabName||proj.title)+'"? Không thể hoàn tác.')) return;
+  delete S.schedules[currentSchedule];
+  showSchedule(Object.keys(S.schedules)[0]);
+  toast('Đã xóa tab');
+}
+function renderSchedule(){
+  const host=$('#scheduleCard'); if(!host) return;
+  const proj=activeSchedule();
+  const svg=buildScheduleSVG(proj);
+  host.innerHTML =
+    '<div class="svg-viewport" id="svgViewport">'+
+      '<div class="svg-pan" id="svgPan">'+svg+'</div>'+
+      '<div class="zoombadge" id="zoomBadge"></div>'+
+    '</div>'+
+    buildScheduleEditTable(proj);
+  wirePanZoom();
+  applyTransform();
+  fillJumpDropdown(proj);
+}
+
+function scheduleBarColor(r){ return r.color || discBlockColor(r.label) || '#2E75B6'; }
+function computeMilestoneLanes(ms, startM, colW, labelW){
+  const items = ms.map((m,idx)=>({idx, x:sdX(m.date,startM,colW,labelW), w: Math.max(tw(m.label,'bold 10.8px Arial'), tw(sdFmt(m.date),'9.5px Arial'))+16}));
+  items.sort((a,b)=>a.x-b.x);
+  const laneEnds=[];
+  items.forEach(it=>{
+    let lane=0;
+    while(lane<laneEnds.length && laneEnds[lane]!=null && (it.x-laneEnds[lane])<18) lane++;
+    if(lane>=laneEnds.length) laneEnds.push(null);
+    laneEnds[lane]=it.x+it.w;
+    it.lane=lane;
+  });
+  const laneOf={}; items.forEach(it=>laneOf[it.idx]=it.lane);
+  return {laneOf, laneCount:Math.max(1,laneEnds.length)};
+}
+
+function buildScheduleSVG(proj){
+  const ts=S.textStyle, FF=ts.fontFamily||'Arial';
+  const rng=effectiveRange(proj);                    // FEATURE 2
+  const months=sdMonthList(rng), colW=48, labelW=255, rightPad=40;
+  const rowH=42, bars=proj.bars||[], ms=proj.milestones||[];
+  const W=labelW+months.length*colW+rightPad;
+  const startM=sdStartMonth(rng);
+  LAYOUT={labelW, colW, startM};
+  const lanePitch=34;
+  const laneInfo=computeMilestoneLanes(ms, startM, colW, labelW);
+  const msH=Math.max(60, 22+laneInfo.laneCount*lanePitch);
+  const yYear=98, yMonth=124;                         // pushed down to fit timeline banner
+  const top=yYear;
+  const H=top+52+msH+bars.length*rowH+58;
+  const s=[];
+  const mNames=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  s.push('<svg id="scheduleSvg" xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" font-family="'+esc(FF)+', Arial, sans-serif">');
+  s.push('<defs><linearGradient id="barShine" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.28"/><stop offset="0.52" stop-color="#FFFFFF" stop-opacity="0.04"/><stop offset="1" stop-color="#000000" stop-opacity="0.10"/></linearGradient>'+
+           '<linearGradient id="tlBand" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="'+S.deColor+'"/><stop offset="1" stop-color="'+S.titleColor+'"/></linearGradient></defs>');
+  s.push('<rect width="'+W+'" height="'+H+'" fill="#FFFFFF"/>');
+  s.push('<rect x="0" y="0" width="'+W+'" height="7" fill="'+S.deColor+'"/><rect x="0" y="7" width="'+W+'" height="2" fill="'+S.titleColor+'"/>');
+  s.push(svgText(W/2,34,proj.title||'SCHEDULE','text-anchor="middle" font-size="'+ts.titleSize+'" font-weight="bold" fill="'+ts.titleColor+'" letter-spacing=".8"'));
+  s.push(svgText(W/2,54,proj.subtitle||'','text-anchor="middle" font-size="'+ts.subSize+'" fill="'+ts.subColor+'" letter-spacing="1.6"'));
+
+  /* FEATURE 3 — highlighted overall-timeline banner (headcount note removed) */
+  const nMonths=months.length, nDays=sdDays(rng.start,rng.end);
+  const tlTxt='TIMELINE  '+sdFmt(rng.start)+'   →   '+sdFmt(rng.end)+'    •    '+nMonths+' months  /  '+nDays+' days';
+  const tlW=Math.min(W-40, tw(tlTxt,'bold 12.5px Arial')+52);
+  const tlX=(W-tlW)/2, tlY=64;
+  s.push('<rect x="'+tlX+'" y="'+tlY+'" width="'+tlW+'" height="24" rx="12" fill="url(#tlBand)"/>');
+  s.push('<circle cx="'+(tlX+16)+'" cy="'+(tlY+12)+'" r="4.5" fill="#FFFFFF"/>');
+  s.push(svgText(tlX+tlW/2+8,tlY+16,tlTxt,'text-anchor="middle" font-size="12.5" font-weight="bold" fill="#FFFFFF" letter-spacing=".4"'));
+
+  /* header rows */
+  s.push('<rect x="0" y="'+yYear+'" width="'+labelW+'" height="52" fill="'+S.titleColor+'"/>');
+  s.push(svgText(16,yYear+32,'DISCIPLINE / MILESTONE','font-size="12" font-weight="bold" fill="#FFFFFF" letter-spacing=".8"'));
+  let i=0;
+  while(i<months.length){ const yr=months[i].getFullYear(); let j=i; while(j<months.length && months[j].getFullYear()===yr) j++; const x=labelW+i*colW, w=(j-i)*colW; s.push('<rect x="'+x+'" y="'+yYear+'" width="'+w+'" height="24" fill="'+S.titleColor+'" stroke="#FFFFFF" stroke-opacity=".28"/>'); s.push(svgText(x+w/2,yYear+17,String(yr),'text-anchor="middle" font-size="13" font-weight="bold" fill="#FFFFFF"')); i=j; }
+  months.forEach((m,idx)=>{ const x=labelW+idx*colW; s.push('<rect x="'+x+'" y="'+(yYear+24)+'" width="'+colW+'" height="28" fill="#F0F4FC" stroke="#D9E2F1"/>'); s.push(svgText(x+colW/2,yYear+42,mNames[m.getMonth()],'text-anchor="middle" font-size="10.5" font-weight="bold" fill="#52627A"')); });
+  const bodyY=yYear+52;
+  const totalBodyH=msH+bars.length*rowH;
+  s.push('<rect x="0" y="'+bodyY+'" width="'+W+'" height="'+totalBodyH+'" fill="#F7FAFE"/>');
+  months.forEach((m,idx)=>{ const x=labelW+idx*colW; const stroke=m.getMonth()===0?'#BFCBE2':'#E1E7F3'; s.push('<line x1="'+x+'" y1="'+bodyY+'" x2="'+x+'" y2="'+(bodyY+totalBodyH)+'" stroke="'+stroke+'"/>'); });
+  s.push('<line x1="'+(labelW+months.length*colW)+'" y1="'+bodyY+'" x2="'+(labelW+months.length*colW)+'" y2="'+(bodyY+totalBodyH)+'" stroke="#BFCBE2"/>');
+
+  /* milestone row */
+  s.push('<rect x="0" y="'+bodyY+'" width="'+labelW+'" height="'+msH+'" fill="#E9EEF9" stroke="#FFFFFF"/>');
+  s.push(svgText(16,bodyY+28,'KEY MILESTONES','font-size="13" font-weight="bold" fill="'+S.titleColor+'"'));
+  s.push(svgText(16,bodyY+48,'Các mốc chính của dự án','font-size="10.5" fill="#6B7488"'));
+  ms.forEach((m,idx)=>{ const x=sdX(m.date,startM,colW,labelW), lane=laneInfo.laneOf[idx]||0, y=bodyY+22+lane*lanePitch; const c=m.color||S.deColor; s.push('<g><title>'+esc(m.label)+' — '+sdFmt(m.date)+'</title>'); s.push('<rect x="'+(x-6)+'" y="'+(y-6)+'" width="12" height="12" transform="rotate(45 '+x+' '+y+')" fill="'+c+'"/>'); const anchor=(x>W-280)?'end':'start'; const txx=anchor==='end'?x-12:x+12; s.push(svgText(txx,y+4,m.label,'text-anchor="'+anchor+'" font-size="'+ts.msSize+'" font-weight="bold" fill="'+ts.msColor+'"')); s.push(svgText(txx,y+18,sdFmt(m.date),'text-anchor="'+anchor+'" font-size="9.5" fill="#6B7488"')); s.push('</g>'); });
+
+  /* bar rows */
+  bars.forEach((r,idx)=>{ const y=bodyY+msH+idx*rowH; const bg=idx%2?'#FFFFFF':'#FBFCFE'; s.push('<rect x="0" y="'+y+'" width="'+W+'" height="'+rowH+'" fill="'+bg+'"/>'); s.push('<rect x="0" y="'+y+'" width="'+labelW+'" height="'+rowH+'" fill="#FFFFFF" stroke="#E1E7F3"/>'); s.push(svgText(16,y+18,r.label,'font-size="'+ts.rowSize+'" font-weight="bold" fill="'+ts.rowColor+'"')); s.push(svgText(16,y+34,sdFmtRange(r.start,r.end),'font-size="10.2" fill="#6B7488"')); const x1=sdX(r.start,startM,colW,labelW), x2=sdX(r.end,startM,colW,labelW)+5; const bw=Math.max(8,x2-x1), bh=24, by=y+9, col=scheduleBarColor(r); s.push('<g><title>'+esc(r.label)+' — '+sdFmtRange(r.start,r.end)+' · '+sdDays(r.start,r.end)+' days</title>'); s.push('<rect x="'+x1+'" y="'+by+'" width="'+bw+'" height="'+bh+'" rx="6" fill="'+col+'"/>'); s.push('<rect x="'+x1+'" y="'+by+'" width="'+bw+'" height="'+bh+'" rx="6" fill="url(#barShine)"/>'); if(bw>92){ s.push(svgText(x1+bw/2,by+16,sdDays(r.start,r.end)+' d','text-anchor="middle" font-size="10.5" font-weight="bold" fill="#FFFFFF"')); } const outX=Math.min(W-rightPad-4,x1+bw+8); s.push(svgText(outX,by+16,r.label,'font-size="'+ts.barSize+'" font-weight="bold" fill="'+ts.barColor+'"')); s.push('</g>'); });
+
+  /* footer legend */
+  const fy=H-28; s.push('<rect x="16" y="'+(fy-13)+'" width="12" height="12" rx="2" fill="'+S.deColor+'"/><text x="34" y="'+(fy-3)+'" font-size="11" fill="#6B7488">Milestone</text>'); s.push('<rect x="124" y="'+(fy-13)+'" width="18" height="12" rx="3" fill="#2E75B6"/><text x="150" y="'+(fy-3)+'" font-size="11" fill="#6B7488">Discipline / work unit duration</text>');
+  s.push('</svg>'); return s.join('\n');
+}
+
+/* ---------- edit table ---------- */
+function scheduleTypeSelectHTML(k,type,i){
+  return '<select onchange="changeScheduleRowType(\''+k+'\',\''+type+'\','+i+',this.value)">'+
+    '<option value="milestones" '+(type==='milestones'?'selected':'')+'>Milestone</option>'+
+    '<option value="bars" '+(type==='bars'?'selected':'')+'>Bar</option></select>';
+}
+function buildScheduleEditTable(proj){
+  const k=currentSchedule;
+  let h='<div class="sched-edit-wrap"><div class="sched-edit-title"><span>Dữ liệu schedule — chỉnh trực tiếp, chart tự cập nhật</span><span class="schedule-note">Bar cần Start &amp; Finish; Milestone chỉ cần Date. Đặt mốc sang năm xa hơn (vd 2029) → chart tự mở rộng.</span></div>';
+  h+='<table class="sched-edit"><thead><tr><th style="width:110px">Type</th><th style="min-width:220px">Label</th><th style="width:150px">Start / Date</th><th style="width:150px">Finish</th><th style="width:60px">Color</th><th style="width:34px"></th></tr></thead><tbody>';
+  (proj.milestones||[]).forEach((m,i)=>{ h+='<tr><td>'+scheduleTypeSelectHTML(k,'milestones',i)+'</td><td><input type="text" value="'+esc(m.label)+'" onchange="upSchedule(\''+k+'\',\'milestones\','+i+',\'label\',this.value)"></td><td><input type="date" value="'+esc(m.date)+'" onchange="upSchedule(\''+k+'\',\'milestones\','+i+',\'date\',this.value)"></td><td style="color:#9AA2B4">—</td><td><input type="color" value="'+esc(m.color||S.deColor)+'" onchange="upSchedule(\''+k+'\',\'milestones\','+i+',\'color\',this.value)"></td><td class="delcell"><button title="Xóa" onclick="delScheduleRow(\''+k+'\',\'milestones\','+i+')">✕</button></td></tr>'; });
+  (proj.bars||[]).forEach((r,i)=>{ h+='<tr><td>'+scheduleTypeSelectHTML(k,'bars',i)+'</td><td><input type="text" value="'+esc(r.label)+'" onchange="upSchedule(\''+k+'\',\'bars\','+i+',\'label\',this.value)"></td><td><input type="date" value="'+esc(r.start)+'" onchange="upSchedule(\''+k+'\',\'bars\','+i+',\'start\',this.value)"></td><td><input type="date" value="'+esc(r.end)+'" onchange="upSchedule(\''+k+'\',\'bars\','+i+',\'end\',this.value)"></td><td><input type="color" value="'+esc(scheduleBarColor(r))+'" onchange="upSchedule(\''+k+'\',\'bars\','+i+',\'color\',this.value)"></td><td class="delcell"><button title="Xóa" onclick="delScheduleRow(\''+k+'\',\'bars\','+i+')">✕</button></td></tr>'; });
+  h+='</tbody></table><div class="row" style="padding:10px;gap:8px;justify-content:flex-start;"><button class="btn small navy" onclick="addScheduleRow(\''+k+'\',\'milestones\')">＋ Thêm Milestone</button><button class="btn small navy" onclick="addScheduleRow(\''+k+'\',\'bars\')">＋ Thêm Bar</button></div></div>';
+  return h;
+}
+function upSchedule(k,type,i,field,value){ const proj=S.schedules[k]; if(proj&&proj[type]&&proj[type][i]){ proj[type][i][field]=value; renderSchedule(); } }
+function addScheduleRow(k,type){
+  const proj=S.schedules[k];
+  if(type==='milestones'){ proj.milestones=proj.milestones||[]; proj.milestones.push({label:'New Milestone', date:proj.start, color:S.deColor}); }
+  else { proj.bars=proj.bars||[]; proj.bars.push({label:'New Bar', start:proj.start, end:proj.end}); }
+  renderSchedule();
+}
+function delScheduleRow(k,type,i){ const proj=S.schedules[k]; if(!proj||!proj[type]) return; proj[type].splice(i,1); renderSchedule(); }
+function changeScheduleRowType(k,type,i,newType){
+  const proj=S.schedules[k]; if(!proj||newType===type){ renderSchedule(); return; }
+  const arr=proj[type]||[]; const item=arr[i]; if(!item) return; arr.splice(i,1);
+  if(newType==='bars'){ proj.bars=proj.bars||[]; proj.bars.push({label:item.label,start:item.date||proj.start,end:item.date||proj.end,color:item.color}); }
+  else { proj.milestones=proj.milestones||[]; proj.milestones.push({label:item.label,date:item.start||proj.start,color:item.color||S.deColor}); }
+  renderSchedule();
+}
+
+/* ---------- FEATURE 1 + 4 side panel (title, timeline range, fonts) ---------- */
+function renderSidepanel(){
+  const proj=activeSchedule(), ts=S.textStyle;
+  const fonts=['Arial','Segoe UI','Georgia','Times New Roman','Verdana','Tahoma','Trebuchet MS','Courier New','Calibri'];
+  const fontOpts=fonts.map(f=>'<option value="'+f+'" '+(ts.fontFamily===f?'selected':'')+'>'+f+'</option>').join('');
+  const h=`
+  <div class="acc open">
+    <div class="acc-h" onclick="toggleAcc(this)"><span>① Tiêu đề &amp; mốc thời gian</span><span class="chev">▶</span></div>
+    <div class="acc-b">
+      <label class="f">Tên tab (hiển thị trên nút)</label>
+      <input type="text" value="${esc(proj.tabName||'')}" oninput="setTabName(this.value)">
+      <label class="f">Tiêu đề biểu đồ (Title)</label>
+      <input type="text" value="${esc(proj.title||'')}" oninput="setProj('title',this.value)">
+      <label class="f">Phụ đề (Subtitle)</label>
+      <input type="text" value="${esc(proj.subtitle||'')}" oninput="setProj('subtitle',this.value)">
+      <div class="row" style="margin-top:8px;">
+        <div><label class="f">Timeline bắt đầu</label><input type="date" value="${esc(proj.start)}" onchange="setProj('start',this.value)"></div>
+        <div><label class="f">Timeline kết thúc</label><input type="date" value="${esc(proj.end)}" onchange="setProj('end',this.value)"></div>
+      </div>
+      <p class="hint">Chart tự scale theo khoảng này. Nếu có bar/milestone vượt ra ngoài (vd sang 2029), chart tự động mở rộng để hiển thị đủ.</p>
+    </div>
+  </div>
+
+  <div class="acc open">
+    <div class="acc-h" onclick="toggleAcc(this)"><span>② Chữ &amp; Font (Text style)</span><span class="chev">▶</span></div>
+    <div class="acc-b">
+      <label class="f">Font chữ toàn biểu đồ</label>
+      <select onchange="setTS('fontFamily',this.value)">${fontOpts}</select>
+
+      <label class="f">Tiêu đề — cỡ / màu</label>
+      <div class="row"><input class="fix" style="width:80px" type="number" min="10" max="48" step="0.5" value="${ts.titleSize}" onchange="setTS('titleSize',+this.value)"><input class="fix" type="color" value="${ts.titleColor}" onchange="setTS('titleColor',this.value)"></div>
+
+      <label class="f">Phụ đề — cỡ / màu</label>
+      <div class="row"><input class="fix" style="width:80px" type="number" min="8" max="30" step="0.5" value="${ts.subSize}" onchange="setTS('subSize',+this.value)"><input class="fix" type="color" value="${ts.subColor}" onchange="setTS('subColor',this.value)"></div>
+
+      <label class="f">Nhãn discipline (bên trái) — cỡ / màu</label>
+      <div class="row"><input class="fix" style="width:80px" type="number" min="8" max="24" step="0.5" value="${ts.rowSize}" onchange="setTS('rowSize',+this.value)"><input class="fix" type="color" value="${ts.rowColor}" onchange="setTS('rowColor',this.value)"></div>
+
+      <label class="f">Nhãn cạnh thanh Gantt — cỡ / màu</label>
+      <div class="row"><input class="fix" style="width:80px" type="number" min="8" max="20" step="0.5" value="${ts.barSize}" onchange="setTS('barSize',+this.value)"><input class="fix" type="color" value="${ts.barColor}" onchange="setTS('barColor',this.value)"></div>
+
+      <label class="f">Nhãn milestone — cỡ / màu</label>
+      <div class="row"><input class="fix" style="width:80px" type="number" min="8" max="20" step="0.5" value="${ts.msSize}" onchange="setTS('msSize',+this.value)"><input class="fix" type="color" value="${ts.msColor}" onchange="setTS('msColor',this.value)"></div>
+
+      <button class="btn small" style="margin-top:12px;width:100%" onclick="resetTextStyle()">↺ Khôi phục font mặc định</button>
+    </div>
+  </div>
+
+  <div class="acc open">
+    <div class="acc-h" onclick="toggleAcc(this)"><span>③ Zoom &amp; Pan</span><span class="chev">▶</span></div>
+    <div class="acc-b">
+      <p class="hint" style="margin-top:2px;">• Cuộn chuột <b>+ Ctrl</b> để zoom quanh con trỏ.<br>• Kéo (drag) trong khung để pan.<br>• Dùng ➕ / ➖ hoặc ô "Pan tới mốc" phía trên chart.</p>
+      <button class="btn small" style="margin-top:8px;width:100%" onclick="resetView(); applyTransform();">↺ Reset zoom &amp; pan</button>
+    </div>
+  </div>`;
+  $('#sidepanel').innerHTML=h;
+}
+function toggleAcc(el){ el.parentElement.classList.toggle('open'); }
+function setProj(field,val){ activeSchedule()[field]=val; renderSchedule(); }
+function setTabName(val){ activeSchedule().tabName=val; renderTabs(); }
+function setTS(field,val){ S.textStyle[field]=val; renderSchedule(); }
+function resetTextStyle(){ S.textStyle={fontFamily:'Arial',titleSize:22,titleColor:'#000000',subSize:11.5,subColor:'#6B7488',rowSize:12,rowColor:'#1B2C5C',barSize:10.8,barColor:'#1a2333',msSize:10.8,msColor:'#1a2333'}; renderSchedule(); renderSidepanel(); toast('Đã khôi phục font mặc định'); }
+
+/* ---------- FEATURE 4 zoom / pan engine ---------- */
+function clampZoom(z){ return Math.min(3, Math.max(0.3, z)); }
+function applyTransform(){
+  const pan=$('#svgPan'); if(!pan) return;
+  pan.style.transform='translate('+VIEW.panX+'px,'+VIEW.panY+'px) scale('+VIEW.zoom+')';
+  const b=$('#zoomBadge'); if(b) b.textContent=Math.round(VIEW.zoom*100)+'%';
+}
+function resetView(silent){ VIEW.zoom=1; VIEW.panX=0; VIEW.panY=0; if(!silent){ applyTransform(); } }
+function zoomBy(f){
+  const vp=$('#svgViewport'); if(!vp) return;
+  const r=vp.getBoundingClientRect(), cx=r.width/2, cy=r.height/2;
+  zoomAt(cx,cy,clampZoom(VIEW.zoom*f));
+}
+function zoomAt(cx,cy,nz){
+  // keep the point under (cx,cy) fixed
+  const sx=(cx-VIEW.panX)/VIEW.zoom, sy=(cy-VIEW.panY)/VIEW.zoom;
+  VIEW.zoom=nz;
+  VIEW.panX=cx-sx*VIEW.zoom;
+  VIEW.panY=cy-sy*VIEW.zoom;
+  applyTransform();
+}
+function wirePanZoom(){
+  const vp=$('#svgViewport'); if(!vp) return;
+  let dragging=false, lx=0, ly=0;
+  vp.addEventListener('mousedown',e=>{ dragging=true; lx=e.clientX; ly=e.clientY; vp.classList.add('grabbing'); });
+  window.addEventListener('mousemove',e=>{ if(!dragging) return; VIEW.panX+=e.clientX-lx; VIEW.panY+=e.clientY-ly; lx=e.clientX; ly=e.clientY; applyTransform(); });
+  window.addEventListener('mouseup',()=>{ dragging=false; vp.classList.remove('grabbing'); });
+  vp.addEventListener('wheel',e=>{
+    if(e.ctrlKey || e.metaKey){ e.preventDefault(); const r=vp.getBoundingClientRect(); const f=e.deltaY<0?1.12:1/1.12; zoomAt(e.clientX-r.left, e.clientY-r.top, clampZoom(VIEW.zoom*f)); }
+  },{passive:false});
+}
+function fillJumpDropdown(proj){
+  const sel=$('#jumpMs'); if(!sel) return;
+  const ms=proj.milestones||[];
+  sel.innerHTML='<option value="">— chọn milestone —</option>'+ms.map((m,i)=>'<option value="'+i+'">'+esc(m.label)+' ('+sdFmt(m.date)+')</option>').join('');
+}
+function jumpToMilestone(i){
+  if(i==='' || !LAYOUT) return;
+  const proj=activeSchedule(), m=(proj.milestones||[])[+i]; if(!m) return;
+  const vp=$('#svgViewport'); const r=vp.getBoundingClientRect();
+  const x=sdX(m.date,LAYOUT.startM,LAYOUT.colW,LAYOUT.labelW);
+  VIEW.panX = r.width/2 - x*VIEW.zoom;   // centre milestone horizontally
+  VIEW.panY = 40 - 150*VIEW.zoom;        // bring milestone band into view near top
+  applyTransform();
+}
+
+/* ---------- PNG export (exports at native scale, ignores screen zoom) ---------- */
+function svgToPNG(svgStr, scale, filename){
+  const m = svgStr.match(/width="([\d.]+)" height="([\d.]+)"/);
+  const w=+m[1], h=+m[2];
+  const blob=new Blob([svgStr],{type:'image/svg+xml;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const img=new Image();
+  img.onload=()=>{
+    const cv=document.createElement('canvas'); cv.width=Math.round(w*scale); cv.height=Math.round(h*scale);
+    const ctx=cv.getContext('2d');
+    ctx.fillStyle=S.bgColor||'#fff'; ctx.fillRect(0,0,cv.width,cv.height);
+    ctx.scale(scale,scale); ctx.drawImage(img,0,0);
+    URL.revokeObjectURL(url);
+    cv.toBlob(b=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=filename; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),3000); toast('Đã xuất PNG '+cv.width+'×'+cv.height+' px'); },'image/png');
+  };
+  img.onerror=()=>{ URL.revokeObjectURL(url); toast('Lỗi khi dựng ảnh'); };
+  img.src=url;
+}
+function exportSchedulePNG(){
+  const svg=$('#scheduleSvg'); if(!svg){ toast('Chưa có schedule để xuất'); return; }
+  const scale=+(($('#scheduleScale')||{}).value||3);
+  const ser=new XMLSerializer().serializeToString(svg);
+  svgToPNG(ser,scale,safeName((activeSchedule().title||'Schedule')+'_'+currentSchedule)+'_'+scale+'x.png');
+}
+
+/* ---------- boot ---------- */
+renderTabs();
+renderSchedule();
+renderSidepanel();
+</script>
+</body>
+</html>
